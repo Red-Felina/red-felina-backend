@@ -1,58 +1,48 @@
 package com.redfelina.red_felina_backend.service;
 
-import com.redfelina.red_felina_backend.model.Role;
-import com.redfelina.red_felina_backend.model.User;
-import com.redfelina.red_felina_backend.repository.RoleRepository; 
+import com.redfelina.red_felina_backend.dto.RegisterRequest;
+import com.redfelina.red_felina_backend.entity.Role;
+import com.redfelina.red_felina_backend.entity.User;
+import com.redfelina.red_felina_backend.exception.EmailAlreadyExistsException;
+import com.redfelina.red_felina_backend.mapper.UserMapper;
+import com.redfelina.red_felina_backend.repository.RoleRepository;
 import com.redfelina.red_felina_backend.repository.UserRepository;
-import org.springframework.security.crypto.password.PasswordEncoder; 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.redfelina.red_felina_backend.dto.UserResponse;
 
 @Service
 public class UserService {
 
     private final UserRepository userRepository;
-    private final RoleRepository roleRepository; 
-    private final PasswordEncoder passwordEncoder; 
+    private final RoleRepository roleRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    
-    public UserService(UserRepository userRepository, RoleRepository roleRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository,
+                       RoleRepository roleRepository,
+                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
-    
-    public User register(User user, String roleName) {
-        if (userRepository.findByEmail(user.getEmail()).isPresent()) {
-            throw new RuntimeException("El correo ya está registrado");
+    public UserResponse registerVolunteer(RegisterRequest request) {
+
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+            throw new EmailAlreadyExistsException("El correo ya está registrado");
         }
 
-        
-        Role role = roleRepository.findByNombre(roleName)
-                .orElseThrow(() -> new RuntimeException("Rol no encontrado: " + roleName));
+        Role roleVol = roleRepository.findByName("VOLUNTARIO")
+            .orElseThrow(() -> new RuntimeException("Rol voluntario no encontrado"));
 
-        
-        user.setRole(role);
-        
-        
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        User user = new User();
+        user.setName(request.getName());
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole(roleVol);
 
-        
-        return userRepository.save(user);
-    }
+        userRepository.save(user);
 
-    public User login(String email, String password) {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
-
-        if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new RuntimeException("Contraseña incorrecta");
-        }
-
-        return user;
-    }
-
-    public User findByEmail(String email) {
-        return userRepository.findByEmail(email).orElse(null);
+        return UserMapper.toResponse(user);
     }
 }

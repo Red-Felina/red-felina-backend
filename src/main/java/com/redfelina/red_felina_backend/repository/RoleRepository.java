@@ -1,10 +1,10 @@
 package com.redfelina.red_felina_backend.repository;
 
-import com.redfelina.red_felina_backend.model.Role;
+import com.redfelina.red_felina_backend.entity.Role;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;
 
 public interface RoleRepository extends JpaRepository<Role, Long> {
-    Optional<Role> findByNombre(String nombre);
+    Optional<Role> findByName(String name);
 }
