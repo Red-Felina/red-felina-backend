@@ -33,7 +33,7 @@ public class JwtService {
                 .claim("role", role)
                 .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + EXPIRATION))
-                .signWith(key) // ← así se hace correctamente ahora
+                .signWith(key) 
                 .compact();
     }
 
